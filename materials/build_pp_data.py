@@ -1,0 +1,82 @@
+"""Build assets/pp-data.js for the Practice Planner (learn-yoga-with-phoebe, session 4).
+
+CONSTRUCTED: Wren, the block library (names, minutes, tags) and every plan are invented for
+teaching. The intensity (MET) of each block is taken from the activity category it best matches in
+the Adult Compendium of Physical Activities; the matching is a teaching judgement, labelled on the
+widget. Tags (strength, balance, spine directions, sides) are a constructed classification.
+Run: python3 materials/build_pp_data.py   (writes assets/pp-data.js with json.dumps)
+"""
+import json, pathlib
+
+# MET per category, tenths (integers keep JS and Python identical). Source: see official-course-map.md.
+CATS = {
+    "rest":  {"label": "Rest or mild stretching", "met10": 23, "src": "02101 stretching, mild 2.3"},
+    "hatha": {"label": "Hatha-style holds",       "met10": 23, "src": "02150 yoga, Hatha 2.3"},
+    "surya": {"label": "Sun salutations",         "met10": 35, "src": "02180 yoga, Surya Namaskar 3.5"},
+    "power": {"label": "Power yoga",              "met10": 40, "src": "02160 yoga, Power 4.0"},
+    "walk":  {"label": "Brisk walk",              "met10": 48, "src": "17200 walking 3.5-3.9 mph, brisk 4.8"},
+}
+
+# code, name, minutes, category, spine directions (F fwd fold, B backbend, S side bend, T twist),
+# strength, balance, side ("L"/"R" or None; a one-sided block needs its partner the same day)
+B = [
+    ("arrive", "Arrive and breathe", 3, "rest", "", 0, 0, None),
+    ("catcow", "Cat-cow", 3, "hatha", "FB", 0, 0, None),
+    ("child", "Child's pose", 2, "rest", "F", 0, 0, None),
+    ("halfsun", "Half sun salutations x4", 5, "hatha", "F", 0, 0, None),
+    ("sun", "Sun salutations x4", 8, "surya", "FB", 1, 0, None),
+    ("chair", "Chair pose holds", 3, "hatha", "", 1, 0, None),
+    ("plank", "Knee plank to plank", 3, "hatha", "", 1, 0, None),
+    ("bridge", "Bridge lifts", 3, "hatha", "B", 1, 0, None),
+    ("fold", "Seated forward fold", 3, "rest", "F", 0, 0, None),
+    ("war2L", "Warrior II, left", 2, "hatha", "", 1, 0, "L"),
+    ("war2R", "Warrior II, right", 2, "hatha", "", 1, 0, "R"),
+    ("treeL", "Tree, left", 2, "hatha", "", 0, 1, "L"),
+    ("treeR", "Tree, right", 2, "hatha", "", 0, 1, "R"),
+    ("sideL", "Seated side bend, left", 2, "rest", "S", 0, 0, "L"),
+    ("sideR", "Seated side bend, right", 2, "rest", "S", 0, 0, "R"),
+    ("twistL", "Lying twist, left", 2, "rest", "T", 0, 0, "L"),
+    ("twistR", "Lying twist, right", 2, "rest", "T", 0, 0, "R"),
+    ("lungeL", "Low lunge, left", 2, "hatha", "B", 0, 0, "L"),
+    ("lungeR", "Low lunge, right", 2, "hatha", "B", 0, 0, "R"),
+    ("power", "Power flow block", 15, "power", "FB", 1, 1, None),
+    ("walk", "Brisk walk", 30, "walk", "", 0, 0, None),
+    ("rest", "Final rest", 5, "rest", "", 0, 0, None),
+]
+BLOCKS = [dict(code=c, name=n, min=m, cat=k, dirs=d, strength=s, balance=b, side=sd)
+          for c, n, m, k, d, s, b, sd in B]
+PAIR = {"war2L": "war2R", "treeL": "treeR", "sideL": "sideR", "twistL": "twistR", "lungeL": "lungeR"}
+for a, b in list(PAIR.items()):
+    PAIR[b] = a
+
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+G20 = ["arrive", "catcow", "halfsun", "twistL", "child", "rest"]  # Wren's 20-minute video
+STAND = ["arrive", "catcow", "halfsun", "war2L", "war2R", "treeL", "treeR", "chair", "bridge", "twistL", "twistR", "rest"]
+TEN = ["arrive", "catcow", "sideL", "sideR", "child"]
+PLANS = [
+    {"id": "r1", "name": "Rung 1 · Wren's first idea",
+     "note": "The same 20-minute gentle video on Monday, Wednesday and Friday.",
+     "week": [G20, [], G20, [], G20, [], []]},
+    {"id": "r2", "name": "Rung 2 · pair the sides",
+     "note": "Rung 1 with the missing right-side twist added.",
+     "week": [G20 + ["twistR"], [], G20 + ["twistR"], [], G20 + ["twistR"], [], []]},
+    {"id": "r3", "name": "Rung 3 · two standing days",
+     "note": "Monday and Thursday become a standing session with strength and balance.",
+     "week": [STAND, [], G20 + ["twistR"], STAND, [], [], []]},
+    {"id": "r4", "name": "Rung 4 · ten minutes on the gaps",
+     "note": "Rung 3 plus a 10-minute floor practice on Tuesday, Friday and Saturday.",
+     "week": [STAND, TEN, G20 + ["twistR"], STAND, TEN, TEN, []]},
+    {"id": "r5", "name": "Rung 5 · walk the aerobic half",
+     "note": "Rung 4 plus five brisk 30-minute walks and a Sunday sun salutation and power flow.",
+     "week": [STAND + ["walk"], TEN + ["walk"], G20 + ["twistR"] + ["walk"], STAND + ["walk"], TEN, TEN + ["walk"],
+              ["arrive", "sun", "power", "lungeL", "lungeR", "rest"]]},
+]
+CHECK = {"whoAerobicMin": 150, "whoAerobicMax": 300, "whoStrengthDays": 2, "olderBalanceDays": 3,
+         "moderateMet10": 30, "vigorousMet10": 60, "busyCapMin": 10}
+
+data = {"cats": CATS, "blocks": BLOCKS, "pair": PAIR, "days": DAYS, "plans": PLANS, "check": CHECK}
+out = pathlib.Path(__file__).resolve().parent.parent / "assets" / "pp-data.js"
+out.write_text("/* generated by materials/build_pp_data.py - constructed teaching data, do not edit */\n"
+               "(typeof window !== 'undefined' ? window : globalThis).PP_DATA = " + json.dumps(data, ensure_ascii=True) + ";\n"
+               "if (typeof module !== 'undefined') module.exports = globalThis.PP_DATA;\n")
+print("wrote", out)
