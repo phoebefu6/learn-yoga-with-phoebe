@@ -44,7 +44,7 @@ Escape & < > in prompt boxes. 450-650 lines is guidance about depth, never a tar
 - Attribution "by Phoebe Fu". Never "built with" a tool.
 - Every number from the map or labelled constructed.
 - Contested or missing evidence: teach the disagreement.
-- NEVER "draw"/"draws". Never the x / cross mark as a bullet.
+- Describe chance in plain words. Never the x / cross mark as a bullet.
 - Pose names in English. Any Sanskrit word carries its English in brackets right after it, every
   occurrence; better, just use the English.
 - Not medical advice: never claim yoga treats, cures or prevents anything. Pain or warning signs ->
